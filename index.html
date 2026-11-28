@@ -3,156 +3,248 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Paiverse Virtual Office</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paiverse | AI Company Dashboard</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101827;font-family:Arial,sans-serif;color:white}
-#office{width:100vw;height:100vh;display:block}
-.panel{position:fixed;top:15px;left:15px;background:#101827dd;padding:16px 19px;border:1px solid #ffffff25;border-radius:14px;backdrop-filter:blur(8px)}
-h1{font-size:22px;margin:0 0 5px;color:#80d8ff}
-.sub{font-size:12px;color:#b7c6d8}
-.info{position:fixed;bottom:15px;left:15px;right:15px;background:#101827e8;border:1px solid #ffffff25;border-radius:13px;padding:12px;font-size:12px;color:#d5e2f2;display:flex;justify-content:space-between;gap:10px}
-.status{color:#75e5a1}
+body{margin:0;background:#0b1120;color:#e8eef9;font-family:Arial,sans-serif}
+header{padding:20px;background:#121c30;border-bottom:1px solid #263650}
+.brand{font-size:24px;font-weight:bold;color:#70b7ff}
+header p{color:#91a3bd;font-size:13px;margin:6px 0 0}
+.layout{display:flex;min-height:calc(100vh - 85px)}
+nav{width:210px;padding:15px;background:#101a2b;border-right:1px solid #263650}
+nav button{width:100%;text-align:left;padding:13px;margin:3px 0;border:0;border-radius:8px;background:transparent;color:#aebbd0;font-size:14px}
+nav button.active,nav button:hover{background:#203858;color:#fff}
+main{padding:22px;flex:1;min-width:0}
+h2{margin-top:0}
+.muted{color:#91a3bd;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:18px 0}
+.card,.panel{background:#142138;border:1px solid #293b59;border-radius:12px;padding:16px}
+.card small{color:#9aabc4}
+.number{font-size:27px;font-weight:bold;margin-top:10px;color:#79bdff}
+.panel{margin:14px 0}
+.panel h3{margin-top:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #2a3b55}
+th{color:#9eb2cf}
+.tablewrap{overflow-x:auto}
+input,select,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #354968;background:#0d1729;color:white;margin:6px 0}
+button.action{padding:10px 13px;border:0;border-radius:8px;background:#2678ce;color:white;margin:5px 4px 5px 0}
+button.secondary{background:#34445d}
+button.danger{background:#a53e4a}
+button:disabled{opacity:.5}
+.task{padding:12px;margin:9px 0;background:#1b2b44;border-radius:9px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.task.done{opacity:.55}
+.task.done .taskname{text-decoration:line-through}
+.tag{font-size:11px;color:#8cc8ff;background:#203d60;padding:5px 8px;border-radius:20px}
+.status{color:#73d6a0}
+.hidden{display:none}
+footer{padding:15px;color:#8294ad;font-size:12px;text-align:center}
+@media(max-width:650px){
+ .layout{display:block}
+ nav{width:100%;display:flex;overflow-x:auto;gap:5px;padding:8px}
+ nav button{white-space:nowrap;width:auto;flex-shrink:0;font-size:12px;padding:11px}
+ main{padding:14px}
+ header{padding:15px}
+}
 </style>
 </head>
 <body>
-<div class="panel">
-<h1>PAIVERSE</h1>
-<div class="sub">VIRTUAL AI COMPANY OFFICE</div>
+<header>
+ <div class="brand">PAIVERSE</div>
+ <p>Virtual AI Company · Digital Business & Marketing</p>
+</header>
+<div class="layout">
+<nav id="nav">
+ <button class="active" data-page="overview">▦ Overview</button>
+ <button data-page="employees">♙ Employees</button>
+ <button data-page="departments">▤ Departments</button>
+ <button data-page="tasks">☑ Tasks</button>
+ <button data-page="reports">▥ Reports</button>
+ <button data-page="command">✦ AI Command Center</button>
+</nav>
+<main>
+<section id="overview">
+ <h2>Company Overview</h2>
+ <p class="muted">Selamat datang di kantor virtual Paiverse.</p>
+ <div class="cards">
+  <div class="card"><small>Total Employees</small><div class="number" id="employeeCount">15</div></div>
+  <div class="card"><small>Departments</small><div class="number">6</div></div>
+  <div class="card"><small>Total Tasks</small><div class="number" id="taskCount">0</div></div>
+  <div class="card"><small>Completed Tasks</small><div class="number" id="doneCount">0</div></div>
+ </div>
+ <div class="panel">
+  <h3>Struktur Kepemimpinan</h3>
+  <p>👑 Owner: Kamu</p>
+  <p>💼 CEO: Adrian Mahendra</p>
+  <p>📋 Executive Assistant: Nadia Pratama</p>
+  <p class="muted">Status: Prototype dashboard aktif</p>
+ </div>
+ <div class="panel">
+  <h3>Aktivitas Terbaru</h3>
+  <div id="recent">Belum ada aktivitas tugas.</div>
+ </div>
+</section>
+
+<section id="employees" class="hidden">
+ <h2>Employees</h2>
+ <p class="muted">Daftar identitas dan jabatan karyawan AI Paiverse.</p>
+ <div class="panel tablewrap">
+ <table><thead><tr><th>Nama</th><th>Jabatan</th><th>Departemen</th></tr></thead>
+ <tbody id="employeeTable"></tbody></table>
+ </div>
+</section>
+
+<section id="departments" class="hidden">
+ <h2>Departments</h2>
+ <p class="muted">Struktur divisi perusahaan.</p>
+ <div id="departmentList"></div>
+</section>
+
+<section id="tasks" class="hidden">
+ <h2>Task Management</h2>
+ <div class="panel">
+  <h3>Buat Tugas Baru</h3>
+  <input id="taskTitle" placeholder="Nama tugas...">
+  <select id="taskDepartment">
+   <option>Research & Product</option>
+   <option>Creative & Production</option>
+   <option>Marketing</option>
+   <option>Social Media</option>
+   <option>Business Intelligence</option>
+   <option>Executive Office</option>
+  </select>
+  <button class="action" onclick="addTask()">+ Tambahkan Tugas</button>
+ </div>
+ <div class="panel">
+  <h3>Daftar Tugas</h3>
+  <div id="taskList"></div>
+ </div>
+</section>
+
+<section id="reports" class="hidden">
+ <h2>Reports</h2>
+ <div class="cards">
+  <div class="card"><small>Semua Tugas</small><div class="number" id="reportTotal">0</div></div>
+  <div class="card"><small>Selesai</small><div class="number" id="reportDone">0</div></div>
+  <div class="card"><small>Belum Selesai</small><div class="number" id="reportPending">0</div></div>
+ </div>
+ <div class="panel">
+  <h3>Progress Perusahaan</h3>
+  <div id="progressText">Belum ada tugas.</div>
+ </div>
+</section>
+
+<section id="command" class="hidden">
+ <h2>AI Command Center</h2>
+ <p class="muted">Pusat instruksi operasional Paiverse.</p>
+ <div class="panel">
+  <h3>Berikan Instruksi</h3>
+  <textarea id="commandInput" rows="4" placeholder="Contoh: Buat tugas: Riset produk skincare"></textarea>
+  <button class="action" onclick="runCommand()">Kirim Instruksi</button>
+  <p class="muted">Perintah saat ini diproses oleh aturan sederhana di browser, bukan AI sungguhan.</p>
+ </div>
+ <div class="panel">
+  <h3>Hasil Command Center</h3>
+  <div id="commandResult">Menunggu instruksi Owner.</div>
+ </div>
+</section>
+</main>
 </div>
-<div class="info">
-<span>🏢 Kantor Pusat Paiverse</span>
-<span class="status">● Office Online</span>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<footer>PAIVERSE © 2026 · Prototype v2 · Local browser storage</footer>
+
 <script>
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9bc6df);
-scene.fog = new THREE.Fog(0x9bc6df, 28, 65);
+const employees=[
+["Adrian Mahendra","Chief Executive Officer","Executive Office"],
+["Nadia Pratama","Executive Assistant","Executive Office"],
+["Kevin Wijaya","Research Manager","Research & Product"],
+["Amanda Putri","Market Researcher","Research & Product"],
+["Daniel Prakoso","Product Analyst","Research & Product"],
+["Sophia Maharani","Creative Director","Creative & Production"],
+["Rafael Aditya","Graphic Designer","Creative & Production"],
+["Michelle Ananda","Video Producer","Creative & Production"],
+["Ethan Saputra","Copywriter","Creative & Production"],
+["Jonathan Pratama","Marketing Manager","Marketing"],
+["Clara Wijaya","Advertising Specialist","Marketing"],
+["William Hartono","Campaign Strategist","Marketing"],
+["Olivia Santoso","Social Media Manager","Social Media"],
+["Nathan Firmansyah","Content Publisher","Social Media"],
+["Gabriel Alexander","Business Analyst","Business Intelligence"]
+];
 
-const camera = new THREE.PerspectiveCamera( forty=40, window.innerWidth/window.innerHeight, 0.1, 1000);
-camera.position.set(19,17,23);
-camera.lookAt(0,2,0);
+const departments=[
+["Executive Office","Mengelola kepemimpinan dan koordinasi perusahaan."],
+["Research & Product","Riset pasar, tren, dan peluang produk."],
+["Creative & Production","Produksi desain, video, dan materi kreatif."],
+["Marketing","Strategi pemasaran, iklan, dan kampanye."],
+["Social Media","Pengelolaan akun dan distribusi konten."],
+["Business Intelligence","Analisis data dan laporan bisnis."]
+];
 
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(window.innerWidth,window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
-renderer.domElement.id="office";
+let tasks=[];
+try{tasks=JSON.parse(localStorage.getItem("paiverse_tasks")||"[]")}catch(e){tasks=[]}
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x657080,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.2);
-sun.position.set(10,20,12);
-sun.castShadow=true;
-scene.add(sun);
-
-function box(w,h,d,color,x,y,z){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.8}));
- m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+function save(){
+ localStorage.setItem("paiverse_tasks",JSON.stringify(tasks));
+ render();
 }
-
-// Lantai dan dinding kantor
-box(24,.5,17,0xd5dce4,0,0,0);
-box(24,5,.35,0xeaf0f6,0,2.5,-8.4);
-box(.35,5,17,0xeaf0f6,-12,2.5,0);
-box(.35,5,17,0xeaf0f6,12,2.5,0);
-
-// Karpet dan area kerja
-box(20,.06,13,0xb8cbd7,0,.29,0);
-box(7,.08,5,0x9eb8cc,-6,.34,-3);
-box(7,.08,5,0x9eb8cc,6,.34,-3);
-box(7,.08,4,0xc5d3df,0,.34,4);
-
-// Papan nama ruangan
-function label(text,x,y,z,color=0x17344d){
- const c=document.createElement("canvas");
- c.width=512;c.height=128;
- const ctx=c.getContext("2d");
- ctx.fillStyle="#17344d";ctx.fillRect(0,0,512,128);
- ctx.fillStyle="white";ctx.font="bold  forty=38px Arial";
- ctx.textAlign="center";ctx.fillText(text,256,78);
- const tex=new THREE.CanvasTexture(c);
- const mesh=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:tex}));
- mesh.position.set(x,y,z);scene.add(mesh);
+function showPage(page){
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ document.getElementById(page).classList.remove("hidden");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
 }
-label("CEO OFFICE",-6,4.2,-8.1);
-label("MARKETING",6,4.2,-8.1);
-label("CREATIVE STUDIO",0,4.2,7.8);
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 
-// Meja kerja
-function desk(x,z){
- box(2.8,.18,1.5,0x805536,x,1.5,z);
- box(.15,1.4,.15,0x4c5664,x-1.15,.8,z-.5);
- box(.15,1.4,.15,0x4c5664,x+1.15,.8,z-.5);
- box(.15,1.4,.15,0x4c5664,x-1.15,.8,z+.5);
- box(.15,1.4,.15,0x4c5664,x+1.15,.8,z+.5);
- box(1.1,.75,.09,0x202a38,x,2,z-.35);
- box(1,.62,.04,0x64c9f5,x,2,z-.29);
- box(.5,.08,.4,0x252e3a,x,1.65,z+.35);
+function addTask(title,department){
+ const name=(title||document.getElementById("taskTitle").value).trim();
+ if(!name){alert("Isi nama tugas terlebih dahulu.");return}
+ const dept=department||document.getElementById("taskDepartment").value;
+ tasks.unshift({id:Date.now(),title:name,department:dept,done:false,created:new Date().toLocaleString("id-ID")});
+ document.getElementById("taskTitle").value="";
+ save();
 }
-desk(-7,-3);desk(-3,-3);desk(3,-3);desk(7,-3);
-desk(-5,3);desk(5,3);
-
-// Kursi
-function chair(x,z){
- box(.9,.18,.8,0x334b65,x,.85,z);
- box(.9,1,.15,0x334b65,x,.45,z+.38);
- box(.12,.8,.12,0x414d5a,x,.4,z);
+function toggleTask(id){
+ tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);
+ save();
 }
-chair(-7,-1.8);chair(-3,-1.8);chair(3,-1.8);chair(7,-1.8);
-chair(-5,4.2);chair(5,4.2);
-
-// Karakter karyawan
-function person(x,z,shirt,hair){
- const g=new THREE.Group();
- const body=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,1.05,12),new THREE.MeshStandardMaterial({color:shirt}));
- body.position.y=1.15;body.castShadow=true;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,16),new THREE.MeshStandardMaterial({color:0xe9b991}));
- head.position.y=1.95;head.castShadow=true;g.add(head);
- const top=new THREE.Mesh(new THREE.SphereGeometry(.35,16,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:hair}));
- top.position.y=2.08;g.add(top);
- const legmat=new THREE.MeshStandardMaterial({color:0x26354a});
- for(let i=-1;i<=1;i+=2){
-  const leg=new THREE.Mesh(new THREE.BoxGeometry(.19,.65,.22),legmat);
-  leg.position.set(i*.19,.32,0);g.add(leg);
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.7,8),new THREE.MeshStandardMaterial({color:0xe9b991}));
-  arm.position.set(i*.43,1.25,0);arm.rotation.z=i*.18;g.add(arm);
+function deleteTask(id){
+ if(confirm("Hapus tugas ini?")){tasks=tasks.filter(t=>t.id!==id);save()}
+}
+function runCommand(){
+ const input=document.getElementById("commandInput");
+ const command=input.value.trim();
+ const result=document.getElementById("commandResult");
+ if(!command){result.textContent="Silakan tulis instruksi terlebih dahulu.";return}
+ if(command.toLowerCase().startsWith("buat tugas:")){
+  const title=command.substring(command.indexOf(":")+1).trim();
+  if(title){addTask(title,"Executive Office");result.textContent="Tugas berhasil dicatat: "+title}
+  else result.textContent="Tuliskan nama tugas setelah tanda titik dua.";
+ }else{
+  result.textContent="Instruksi diterima sebagai catatan: "+command+". Untuk saat ini, gunakan format 'Buat tugas: nama tugas' agar menjadi tugas.";
  }
- g.position.set(x,0,z);scene.add(g);return g;
+ input.value="";
 }
-const ceo=person(-6,0,0x2369a8,0x38251b);
-const staff1=person(-7,-1.4,0x26a17b,0x33241d);
-const staff2=person(-3,-1.4,0xd18b35,0x30221b);
-const staff3=person(3,-1.4,0x8c5bc4,0x2d211b);
-const staff4=person(7,-1.4,0x287caa,0x3b291d);
-person(-5,5,0xd05c78,0x38251b);
-person(5,5,0x299c91,0x30221b);
-
-// Ruang rapat
-box(5,.2,2.3,0x79553b,0,1.2,5.5);
-for(let i=0;i<4;i++) chair(-2+i*1.3,7);
-
-// Animasi ringan
-let t=0;
-function animate(){
- requestAnimationFrame(animate);t+=.015;
- ceo.position.y=Math.sin(t)*.025;
- staff1.position.y=Math.sin(t+1)*.025;
- staff2.position.y=Math.sin(t+2)*.025;
- staff3.position.y=Math.sin(t+3)*.025;
- staff4.position.y=Math.sin(t+4)*.025;
- renderer.render(scene,camera);
+function render(){
+ const done=tasks.filter(t=>t.done).length;
+ document.getElementById("taskCount").textContent=tasks.length;
+ document.getElementById("doneCount").textContent=done;
+ document.getElementById("reportTotal").textContent=tasks.length;
+ document.getElementById("reportDone").textContent=done;
+ document.getElementById("reportPending").textContent=tasks.length-done;
+ document.getElementById("progressText").textContent=tasks.length?Math.round(done/tasks.length*100)+"% tugas selesai":"Belum ada tugas.";
+ document.getElementById("taskList").innerHTML=tasks.length?tasks.map(t=>`
+ <div class="task ${t.done?"done":""}">
+  <div><div class="taskname">${escapeHTML(t.title)}</div><small>${escapeHTML(t.department)} · ${t.created}</small></div>
+  <div><button class="action" onclick="toggleTask(${t.id})">${t.done?"Batal":"Selesai"}</button><button class="action danger" onclick="deleteTask(${t.id})">Hapus</button></div>
+ </div>`).join(""):"Belum ada tugas.";
+ document.getElementById("recent").textContent=tasks.length?tasks[0].title+" · "+(tasks[0].done?"Selesai":"Menunggu"):"Belum ada aktivitas tugas.";
 }
-animate();
-
-window.addEventListener("resize",()=>{
- camera.aspect=window.innerWidth/window.innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(window.innerWidth,window.innerHeight);
-});
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+document.getElementById("employeeTable").innerHTML=employees.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td></tr>`).join("");
+document.getElementById("departmentList").innerHTML=departments.map(d=>`<div class="panel"><h3>${d[0]}</h3><p class="muted">${d[1]}</p></div>`).join("");
+render();
 </script>
 </body>
 </html>
