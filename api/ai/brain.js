@@ -40,7 +40,7 @@ module.exports = async function handler(req, res) {
     const requestBody = JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
       contents: [{ role: "user", parts: [{ text: message }] }],
-      generationConfig: { temperature: 0.7, maxOutputTokens: 700, thinkingConfig: { thinkingLevel: "low" } }
+      generationConfig: { maxOutputTokens: 350, thinkingConfig: { thinkingLevel: "MINIMAL" } }
     });
 
     // Keep total execution below the serverless request limit.
@@ -57,7 +57,7 @@ module.exports = async function handler(req, res) {
             "x-goog-api-key": apiKey
           },
           body: requestBody,
-          signal: AbortSignal.timeout(22000)
+          signal: AbortSignal.timeout(18000)
         }
       );
       data = await response.json().catch(() => ({}));
