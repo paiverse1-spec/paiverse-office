@@ -90,16 +90,25 @@ alter table public.tasks enable row level security;
 alter table public.approvals enable row level security;
 alter table public.audit_events enable row level security;
 
+-- SECURITY DEFINER helper avoids recursive profile-table RLS evaluation.
+create or replace function public.current_paiverse_role()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select role from public.profiles where id = auth.uid()
+$;
+
+
 -- Authenticated users may read their own profile. Owner/lead access is granted
 -- only from the server-managed profiles.role value, never user-editable metadata.
 create policy "profiles_read_self_or_lead" on public.profiles
 for select to authenticated
 using (
   id = auth.uid()
-  or exists (
-    select 1 from public.profiles me
-    where me.id = auth.uid() and me.role in ('owner','ceo','chief','manager')
-  )
+  or public.current_paiverse_role() in ('owner','ceo','chief','manager')
 );
 
 create policy "employees_read_authenticated" on public.employees
@@ -107,8 +116,8 @@ for select to authenticated using (true);
 
 create policy "employees_manage_leads" on public.employees
 for all to authenticated
-using (exists (select 1 from public.profiles me where me.id = auth.uid() and me.role in ('owner','ceo','chief','manager')))
-with check (exists (select 1 from public.profiles me where me.id = auth.uid() and me.role in ('owner','ceo','chief','manager')));
+using (public.current_paiverse_role() in ('owner','ceo','chief','manager'))
+with check (public.current_paiverse_role() in ('owner','ceo','chief','manager'));
 
 create policy "tasks_read_authenticated" on public.tasks
 for select to authenticated using (true);
@@ -125,7 +134,7 @@ create policy "approvals_read_owner_or_requester" on public.approvals
 for select to authenticated
 using (
   requested_by = auth.uid()
-  or exists (select 1 from public.profiles me where me.id = auth.uid() and me.role = 'owner')
+  or public.current_paiverse_role() = 'owner'
 );
 
 create policy "approvals_create_authenticated" on public.approvals
