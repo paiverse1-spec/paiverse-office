@@ -1,30 +1,29 @@
 # Supabase backend setup
 
-This folder contains the first database foundation for Paiverse. It is not deployed yet.
+This folder documents the database foundation for Paiverse. The Supabase project already contains five manually created tables, so preserve that project and its rows.
 
-## Create the project
-1. Create a Supabase project at https://supabase.com using an account controlled by the Owner.
-2. Keep the database password and API secrets private.
-3. Open the project's SQL Editor.
-4. Run the migration in `migrations/202611290001_initial_schema.sql`.
+## Existing database
 
-## Provision the Owner profile safely
-1. Register/sign in through Supabase Auth.
-2. In the Supabase dashboard, find the verified user's UUID in Authentication → Users.
-3. In SQL Editor, insert the profile using that exact UUID:
+The current baseline is:
+- `employees`
+- `employee_tasks`
+- `company_memory`
+- `owner_approvals`
+- `activity_logs`
 
-```sql
-insert into public.profiles (id, display_name, role)
-values ('YOUR_AUTH_USER_UUID', 'PAI', 'owner');
-```
+The migration at `migrations/202611290001_initial_schema.sql` now uses these table names and columns with `CREATE TABLE IF NOT EXISTS`. It is intended as a reproducible baseline for a new project; it does not alter columns in tables that already exist.
 
-Replace the placeholder with the verified UUID. Do not use user-editable metadata to grant the owner role.
+## Important: current project
 
-## Current scope
-The migration creates profiles, employee records, tasks, approvals, and audit events with Row Level Security. Audit event writes are intentionally reserved for trusted server-side code.
+- Do not rerun old SQL instructions that create `profiles`, `tasks`, `approvals`, or `audit_events`.
+- Do not drop, rename, or truncate the five existing tables.
+- RLS is enabled on the five current tables. No client policies have been added yet. Keep access closed until the backend authentication and authorization design is implemented.
+- Never put the Supabase service-role key in the public website or browser JavaScript.
+- Keep project URL and keys private; use server-side secret storage when a backend is deployed.
 
-## Important limitations
-- This migration has not been applied to a live database.
-- No Supabase project URL or keys are stored in this repository.
-- No autonomous AI agents or external business integrations are active.
-- Before public launch, review policies, add automated tests, backups, monitoring, and server-side audit writers.
+## Current scope and limitations
+
+- The database is a foundation only; it does not run AI employees.
+- No backend API, worker queue, AI Brain, Internet Gateway, or revenue integration is deployed.
+- No real orders, advertising, supplier purchases, or payments are executed by this repository.
+- Before public launch, implement secure Owner authentication, server-side authorization, narrowly scoped RLS policies, audit writers, automated tests, backups, and monitoring.
