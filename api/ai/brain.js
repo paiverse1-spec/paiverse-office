@@ -1,6 +1,6 @@
 const { verifyOwner } = require("../_lib/owner-auth");
 
-const MODEL = "gemini-3.5-flash";
+const MODEL = "gemini-3.8-flash";
 const SYSTEM_INSTRUCTION = [
   "Kamu adalah Kirana Adhisti, CEO AI Paiverse.",
   "Kamu membantu Owner PAI menyusun strategi, menganalisis pekerjaan, dan memberi rekomendasi untuk perusahaan.",
