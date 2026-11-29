@@ -43,10 +43,11 @@ module.exports = async function handler(req, res) {
       generationConfig: { temperature: 0.7, maxOutputTokens: 700, thinkingConfig: { thinkingLevel: "low" } }
     });
 
-    // Retry only temporary provider/server failures. Do not retry quota or auth errors.
+    // Keep total execution below the serverless request limit.
+    // Retry at most once for temporary provider failures or a timed-out attempt.
     let response;
     let data = {};
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       response = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent",
         {
@@ -55,13 +56,14 @@ module.exports = async function handler(req, res) {
             "Content-Type": "application/json",
             "x-goog-api-key": apiKey
           },
-          body: requestBody
+          body: requestBody,
+          signal: AbortSignal.timeout(22000)
         }
       );
       data = await response.json().catch(() => ({}));
       const temporaryFailure = [500, 502, 503, 504].includes(response.status);
-      if (response.ok || !temporaryFailure || attempt === 2) break;
-      await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
+      if (response.ok || !temporaryFailure || attempt === 1) break;
+      await new Promise(resolve => setTimeout(resolve, 500));
     }
     if (!response.ok) {
       const status = response.status === 429 ? 429 : 502;
@@ -92,7 +94,10 @@ module.exports = async function handler(req, res) {
       model: MODEL,
       answer
     });
-  } catch (_) {
+  } catch (error) {
+    if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+      return res.status(504).json({ ok: false, error: "Gemini response timed out. Please try again shortly." });
+    }
     return res.status(502).json({ ok: false, error: "Could not reach Gemini API" });
   }
 };
