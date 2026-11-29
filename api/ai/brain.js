@@ -1,0 +1,88 @@
+const { verifyOwner } = require("../_lib/owner-auth");
+
+const MODEL = "gemini-3.5-flash";
+const SYSTEM_INSTRUCTION = [
+  "Kamu adalah Kirana Adhisti, CEO AI Paiverse.",
+  "Kamu membantu Owner PAI menyusun strategi, menganalisis pekerjaan, dan memberi rekomendasi untuk perusahaan.",
+  "Jawab dalam Bahasa Indonesia yang jelas, ringkas, dan terstruktur.",
+  "Jangan mengaku telah melakukan tindakan, mengubah database, merekrut karyawan, menjalankan tugas, atau menghasilkan pendapatan jika tindakan itu belum benar-benar dilakukan oleh sistem.",
+  "Kamu tidak memiliki izin untuk membelanjakan uang, membeli layanan, menjalankan iklan, atau membuat komitmen keuangan. Semua pengeluaran dan komitmen keuangan wajib mendapat persetujuan Owner PAI terlebih dahulu.",
+  "Jika diminta melakukan tindakan yang belum didukung sistem, jelaskan bahwa kamu baru dapat memberi rencana atau rekomendasi."
+].join("\n");
+
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
+  }
+
+  const auth = await verifyOwner(req);
+  if (!auth.ok) {
+    return res.status(auth.status).json({ ok: false, error: auth.error });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({ ok: false, error: "Gemini API key is not configured" });
+  }
+
+  const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+  if (!message) {
+    return res.status(400).json({ ok: false, error: "A message is required" });
+  }
+  if (message.length > 8000) {
+    return res.status(413).json({ ok: false, error: "Message is too long (maximum 8000 characters)" });
+  }
+
+  try {
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          contents: [{ role: "user", parts: [{ text: message }] }],
+          generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
+        })
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const status = response.status === 429 ? 429 : 502;
+      return res.status(status).json({
+        ok: false,
+        error: response.status === 429
+          ? "Gemini free-tier limit reached. Please wait and try again later."
+          : "Gemini request failed",
+        providerStatus: response.status,
+        providerMessage: data.error?.message || null
+      });
+    }
+
+    const answer = (data.candidates?.[0]?.content?.parts || [])
+      .map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!answer) {
+      return res.status(502).json({ ok: false, error: "Gemini returned no text response" });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      employee: "Kirana Adhisti",
+      role: "CEO",
+      model: MODEL,
+      answer
+    });
+  } catch (_) {
+    return res.status(502).json({ ok: false, error: "Could not reach Gemini API" });
+  }
+};
