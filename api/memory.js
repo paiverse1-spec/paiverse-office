@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
   const endpoint = url.replace(/\/+$/, "") + "/rest/v1/company_memory";
   try {
     if (req.method === "GET") {
-      const response = await fetch(endpoint + "?select=id,category,content,metadata,created_at&order=created_at.desc&limit=100", { headers: { apikey: secret, Accept: "application/json" } });
+      const response = await fetch(endpoint + "?select=id,category,content,metadata,created_at&order=created_at.desc&limit=100", { headers: { apikey: secret, Accept: "application/json" }, signal: AbortSignal.timeout(7000) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) return res.status(502).json({ ok: false, error: "Could not read company memory", detail: data.message || data.error });
       return res.status(200).json({ ok: true, count: data.length, memories: data });
@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
       const content = typeof req.body?.content === "string" ? req.body.content.trim() : "";
       if (!category || category.length > 60) return res.status(400).json({ ok: false, error: "Category is required (max 60 characters)" });
       if (!content || content.length > 4000) return res.status(400).json({ ok: false, error: "Content is required (max 4000 characters)" });
-      const response = await fetch(endpoint, { method: "POST", headers: { apikey: secret, Authorization: "Bearer " + secret, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify({ category, content, metadata: { source: "owner_command", owner_id: auth.owner.id } }) });
+      const response = await fetch(endpoint, { method: "POST", headers: { apikey: secret, Authorization: "Bearer " + secret, "Content-Type": "application/json", Prefer: "return=representation" }, signal: AbortSignal.timeout(7000), body: JSON.stringify({ category, content, metadata: { source: "owner_command", owner_id: auth.owner.id } }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) return res.status(502).json({ ok: false, error: "Could not save company memory", detail: data.message || data.error });
       return res.status(201).json({ ok: true, memory: Array.isArray(data) ? data[0] : data });
