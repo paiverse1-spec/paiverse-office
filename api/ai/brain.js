@@ -43,35 +43,32 @@ module.exports = async function handler(req, res) {
       generationConfig: { maxOutputTokens: 350, thinkingConfig: { thinkingLevel: "MINIMAL" } }
     });
 
-    // Keep total execution below the serverless request limit.
-    // Retry at most once for temporary provider failures or a timed-out attempt.
-    let response;
-    let data = {};
-    for (let attempt = 0; attempt < 2; attempt++) {
-      response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          body: requestBody,
-          signal: AbortSignal.timeout(18000)
-        }
-      );
-      data = await response.json().catch(() => ({}));
-      const temporaryFailure = [500, 502, 503, 504].includes(response.status);
-      if (response.ok || !temporaryFailure || attempt === 1) break;
-      await new Promise(resolve => setTimeout(resolve, 500));
-    }
+    // Make one bounded request. Repeated retries can exceed the Vercel
+    // function duration and turn temporary provider issues into gateway timeouts.
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: requestBody,
+        signal: AbortSignal.timeout(20000)
+      }
+    );
+    const data = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-      const status = response.status === 429 ? 429 : 502;
+      const status = response.status === 429 ? 429 :
+        [500, 502, 503, 504].includes(response.status) ? 503 : 502;
       return res.status(status).json({
         ok: false,
         error: response.status === 429
           ? "Gemini free-tier limit reached. Please wait and try again later."
-          : "Gemini request failed",
+          : [500, 502, 503, 504].includes(response.status)
+            ? "Gemini is temporarily unavailable. Please try again shortly."
+            : "Gemini request failed",
         providerStatus: response.status,
         providerMessage: data.error?.message || "No provider error message returned",
         providerCode: data.error?.status || null
