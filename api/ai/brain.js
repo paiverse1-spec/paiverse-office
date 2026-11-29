@@ -62,7 +62,8 @@ module.exports = async function handler(req, res) {
           ? "Gemini free-tier limit reached. Please wait and try again later."
           : "Gemini request failed",
         providerStatus: response.status,
-        providerMessage: data.error?.message || "No provider error message returned",\n        providerCode: data.error?.status || null
+        providerMessage: data.error?.message || "No provider error message returned",
+        providerCode: data.error?.status || null
       });
     }
 
