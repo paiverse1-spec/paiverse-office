@@ -61,7 +61,7 @@ module.exports = async function handler(req, res) {
           "x-goog-api-key": apiKey
         },
         body: requestBody,
-        signal: AbortSignal.timeout(20000)
+        signal: AbortSignal.timeout(14000)
       }
     );
     const data = await response.json().catch(() => ({}));
