@@ -3,26 +3,23 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
-    return res.status(405).json({
-      ok: false,
-      error: "Method not allowed"
-    });
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
   const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_ANON_KEY;
+  const supabaseSecret = process.env.SUPABASE_SECRET_KEY;
 
-  if (!supabaseUrl || !supabaseKey) {
+  if (!supabaseUrl || !supabaseSecret) {
     return res.status(503).json({
       ok: false,
       service: "Paiverse API",
       runtime: "vercel-serverless",
       supabaseEnvironment: {
         urlConfigured: Boolean(supabaseUrl),
-        keyConfigured: Boolean(supabaseKey)
+        secretConfigured: Boolean(supabaseSecret)
       },
       databaseConnected: false,
-      error: "Supabase environment variables are missing"
+      error: "Required server environment variables are missing"
     });
   }
 
@@ -33,26 +30,23 @@ module.exports = async function handler(req, res) {
       {
         method: "GET",
         headers: {
-          apikey: supabaseKey,
-          Authorization: "Bearer " + supabaseKey
+          apikey: supabaseSecret
         }
       }
     );
 
     if (!response.ok) {
-      const detail = await response.text();
       return res.status(502).json({
         ok: false,
         service: "Paiverse API",
         runtime: "vercel-serverless",
         supabaseEnvironment: {
           urlConfigured: true,
-          keyConfigured: true
+          secretConfigured: true
         },
         databaseConnected: false,
         supabaseStatus: response.status,
-        error: "Supabase Data API request failed",
-        detail: detail.slice(0, 500)
+        error: "Supabase rejected the server-side database check"
       });
     }
 
@@ -62,11 +56,11 @@ module.exports = async function handler(req, res) {
       runtime: "vercel-serverless",
       supabaseEnvironment: {
         urlConfigured: true,
-        keyConfigured: true
+        secretConfigured: true
       },
       databaseConnected: true,
-      databaseCheck: "Supabase Data API responded successfully. RLS may still restrict which rows are visible.",
-      tableChecked: "employees"
+      tableChecked: "employees",
+      note: "Server-side connectivity check succeeded. This endpoint does not return employee records."
     });
   } catch (error) {
     return res.status(502).json({
@@ -75,11 +69,10 @@ module.exports = async function handler(req, res) {
       runtime: "vercel-serverless",
       supabaseEnvironment: {
         urlConfigured: true,
-        keyConfigured: true
+        secretConfigured: true
       },
       databaseConnected: false,
-      error: "Could not reach Supabase",
-      detail: String(error.message || error).slice(0, 300)
+      error: "Could not reach Supabase"
     });
   }
 };
