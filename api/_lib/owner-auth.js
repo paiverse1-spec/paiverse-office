@@ -15,7 +15,7 @@ async function verifyOwner(req) {
   if (!accessToken) return { ok: false, status: 401, error: "Owner authentication required" };
 
   try {
-    const response = await fetch(url.replace(/\\/+$/, "") + "/auth/v1/user", {
+    const response = await fetch(url.replace(/\/+$/, "") + "/auth/v1/user", {
       headers: { apikey: anonKey, Authorization: "Bearer " + accessToken }
     });
     const user = await response.json().catch(() => ({}));
@@ -36,7 +36,7 @@ async function readTable(table, query) {
     error.status = 503;
     throw error;
   }
-  const endpoint = url.replace(/\\/+$/, "") + "/rest/v1/" + table + "?" + query;
+  const endpoint = url.replace(/\/+$/, "") + "/rest/v1/" + table + "?" + query;
   const response = await fetch(endpoint, {
     headers: { apikey: secret, Accept: "application/json" }
   });
