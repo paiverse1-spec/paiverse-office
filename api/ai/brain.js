@@ -1,6 +1,6 @@
 const { verifyOwner } = require("../_lib/owner-auth");
 
-const MODEL = "gemini-3.8-flash";
+const MODEL = "gemini-3.6-flash";
 const SYSTEM_INSTRUCTION = [
   "Kamu adalah Kirana Adhisti, CEO AI Paiverse.",
   "Kamu membantu Owner PAI menyusun strategi, menganalisis pekerjaan, dan memberi rekomendasi untuk perusahaan.",
@@ -48,7 +48,7 @@ module.exports = async function handler(req, res) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
           contents: [{ role: "user", parts: [{ text: message }] }],
-          generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
+          generationConfig: { temperature: 0.7, maxOutputTokens: 700, thinkingConfig: { thinkingLevel: "low" } }
         })
       }
     );
