@@ -37,23 +37,32 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-          contents: [{ role: "user", parts: [{ text: message }] }],
-          generationConfig: { temperature: 0.7, maxOutputTokens: 700, thinkingConfig: { thinkingLevel: "low" } }
-        })
-      }
-    );
+    const requestBody = JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+      contents: [{ role: "user", parts: [{ text: message }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 700, thinkingConfig: { thinkingLevel: "low" } }
+    });
 
-    const data = await response.json().catch(() => ({}));
+    // Retry only temporary provider/server failures. Do not retry quota or auth errors.
+    let response;
+    let data = {};
+    for (let attempt = 0; attempt < 3; attempt++) {
+      response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: requestBody
+        }
+      );
+      data = await response.json().catch(() => ({}));
+      const temporaryFailure = [500, 502, 503, 504].includes(response.status);
+      if (response.ok || !temporaryFailure || attempt === 2) break;
+      await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
+    }
     if (!response.ok) {
       const status = response.status === 429 ? 429 : 502;
       return res.status(status).json({
