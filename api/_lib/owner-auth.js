@@ -16,7 +16,8 @@ async function verifyOwner(req) {
 
   try {
     const response = await fetch(url.replace(/\/+$/, "") + "/auth/v1/user", {
-      headers: { apikey: anonKey, Authorization: "Bearer " + accessToken }
+      headers: { apikey: anonKey, Authorization: "Bearer " + accessToken },
+      signal: AbortSignal.timeout(7000)
     });
     const user = await response.json().catch(() => ({}));
     if (!response.ok || user.id !== OWNER_USER_ID) {
