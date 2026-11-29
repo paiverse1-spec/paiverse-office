@@ -21,7 +21,12 @@ button:disabled{opacity:.55}
 </head>
 <body><main>
 <header><div><h1>PAIVERSE · KIRANA</h1><small>AI BRAIN · OWNER COMMAND</small></div><div id="status">Memeriksa sesi…</div></header>
-<div class="notice">Uji percakapan awal. Kirana dapat memberi analisis dan rekomendasi; fitur eksekusi tugas belum diaktifkan. Jangan kirim password, token, atau data rahasia.</div>
+<div class="notice">AI Brain Kirana · Eksekusi tugas belum diaktifkan. Memori perusahaan dapat dibaca dan ditambahkan Owner. Jangan simpan password, token, atau data rahasia.</div>
+<section class="msg ai" style="margin-bottom:12px"><b>Corporate Memory · Catatan perusahaan</b>
+<form id="memory-form" style="display:grid;gap:8px;padding:10px 0;position:static">
+<input id="memory-category" maxlength="60" placeholder="Kategori, misalnya aturan_owner" required style="padding:10px;border-radius:8px;background:#0d1d35;color:white;border:1px solid #2b4c6b">
+<textarea id="memory-content" maxlength="4000" placeholder="Tulis keputusan atau informasi perusahaan yang perlu diingat Kirana…" required></textarea>
+<button type="submit">Simpan ke memori</button></form><div id="memory-list" class="notice">Memuat memori perusahaan…</div></section>
 <section id="chat"><div class="msg ai">Halo Owner PAI. Saya Kirana Adhisti, CEO Paiverse. AI Brain sedang disiapkan. Silakan kirim instruksi atau pertanyaan untuk menguji koneksi Gemini.</div></section>
 <form id="form"><textarea id="message" placeholder="Tulis pesan untuk Kirana…" maxlength="8000" required></textarea><button id="send" type="submit">Kirim</button></form>
 </main>
@@ -30,5 +35,8 @@ const chat=document.getElementById("chat"),statusEl=document.getElementById("sta
 function bubble(text,who){const el=document.createElement("div");el.className="msg "+who;el.textContent=text;chat.appendChild(el);el.scrollIntoView({behavior:"smooth",block:"end"});return el}
 async function init(){try{const r=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok||!d.authenticated){statusEl.textContent="Login Owner diperlukan";bubble("Sesi Owner tidak ditemukan. Kembali ke halaman utama Paiverse dan login sebagai Owner, lalu buka halaman AI Brain lagi.","ai");send.disabled=true;return}statusEl.textContent="Owner terverifikasi · Gemini";}catch(e){statusEl.textContent="Gagal memeriksa sesi";send.disabled=true}}
 form.addEventListener("submit",async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;bubble(message,"user");input.value="";send.disabled=true;statusEl.textContent="Kirana sedang berpikir…";const pending=bubble("Sedang menyiapkan jawaban…","ai");try{const r=await fetch("/api/ai/brain",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});const d=await r.json();if(!r.ok)throw new Error((d.error||"Permintaan gagal")+(d.providerStatus?" (HTTP "+d.providerStatus+")":"")+(d.providerCode?" · "+d.providerCode:"")+(d.providerMessage?" · "+d.providerMessage:""));pending.textContent=d.answer;statusEl.textContent="Terhubung · "+d.model;}catch(err){pending.textContent="Belum berhasil: "+err.message;statusEl.textContent="Perlu pemeriksaan";}finally{send.disabled=false;input.focus()}});
+async function loadMemory(){const box=document.getElementById("memory-list");try{const r=await fetch("/api/memory",{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Gagal memuat");box.textContent=d.count?d.memories.map(m=>"• ["+m.category+"] "+m.content).join("\\n\\n"):"Belum ada catatan memori.";}catch(e){box.textContent="Memori belum dapat dimuat: "+e.message;}}
+document.getElementById("memory-form").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const r=await fetch("/api/memory",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:document.getElementById("memory-category").value.trim(),content:document.getElementById("memory-content").value.trim()})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Gagal menyimpan");document.getElementById("memory-content").value="";statusEl.textContent="Memori tersimpan";await loadMemory();}catch(err){alert("Belum berhasil: "+err.message);}finally{b.disabled=false;}});
+loadMemory();
 init();
 </script></body></html>
