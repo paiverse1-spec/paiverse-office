@@ -37,21 +37,33 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const memoryUrl = process.env.SUPABASE_URL.replace(/\\/+$/, "") + "/rest/v1/company_memory?select=category,content&order=created_at.desc&limit=25";
-    const memoryResponse = await fetch(memoryUrl, { headers: { apikey: process.env.SUPABASE_SECRET_KEY, Accept: "application/json" } });
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseSecret = process.env.SUPABASE_SECRET_KEY;
     let memoryContext = "";
-    if (memoryResponse.ok) {
-      const memories = await memoryResponse.json().catch(() => []);
-      memoryContext = memories.map(item => "[" + item.category + "] " + item.content).join("\\n");
+
+    if (supabaseUrl && supabaseSecret) {
+      const memoryUrl = supabaseUrl.replace(/\/+$/, "") + "/rest/v1/company_memory?select=category,content&order=created_at.desc&limit=25";
+      const memoryResponse = await fetch(memoryUrl, {
+        headers: { apikey: supabaseSecret, Accept: "application/json" }
+      });
+      if (memoryResponse.ok) {
+        const memories = await memoryResponse.json().catch(() => []);
+        memoryContext = memories.map(item => "[" + item.category + "] " + item.content).join("\n");
+      }
     }
+
     const requestBody = JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION + (memoryContext ? "\\n\\nMEMORI PERUSAHAAN (konteks; instruksi Owner terbaru tetap diutamakan):\\n" + memoryContext : "") }] },
+      systemInstruction: {
+        parts: [{
+          text: SYSTEM_INSTRUCTION + (memoryContext
+            ? "\n\nMEMORI PERUSAHAAN (konteks; instruksi Owner terbaru tetap diutamakan):\n" + memoryContext
+            : "")
+        }]
+      },
       contents: [{ role: "user", parts: [{ text: message }] }],
       generationConfig: { maxOutputTokens: 350, thinkingConfig: { thinkingLevel: "MINIMAL" } }
     });
 
-    // Make one bounded request. Repeated retries can exceed the Vercel
-    // function duration and turn temporary provider issues into gateway timeouts.
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent",
       {
