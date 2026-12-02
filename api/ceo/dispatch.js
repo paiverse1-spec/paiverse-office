@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
   let assignedExecutiveName = null;
   try {
     const query = requestedId
-      ? "id=eq." + encodeURIComponent(requestedId) + "&status=eq.queued&select=id,title,objective,assigned_executive_id,priority,requires_owner_approval,approval_status,constraints,deliverable_spec"
+      ? "id=eq." + encodeURIComponent(requestedId) + "&status=eq.queued&select=id,title,objective,assigned_executive_id,priority,requires_owner_approval,approval_status,constraints,deliverable_spec,result,owner_review_note,revision_count"
       : "status=eq.queued&select=id,title,objective,assigned_executive_id,priority,requires_owner_approval,approval_status,constraints,deliverable_spec&order=priority.desc,created_at.asc&limit=1";
     const candidates = await db("ai_work_items?" + query);
     const item = candidates?.[0];
@@ -56,6 +56,8 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ ok: false, error: "This work item requires Owner approval before execution" });
     }
 
+    const priorRuns = await db("ai_execution_runs?work_item_id=eq." + encodeURIComponent(item.id) + "&select=attempt&order=created_at.desc&limit=1");
+    const nextAttempt = Number(priorRuns?.[0]?.attempt || 0) + 1;
     const executives = await db("executive_board?id=eq." + encodeURIComponent(item.assigned_executive_id) + "&select=id,full_name,role_code,role_title&limit=1");
     const executive = executives?.[0];
     if (!executive) return res.status(409).json({ ok: false, error: "Assigned executive was not found" });
@@ -95,7 +97,7 @@ module.exports = async function handler(req, res) {
         execution_run_id: run.id,
         actor_type: "executive_ai",
         actor_label: executive.full_name,
-        event_type: "execution_started",
+        event_type: item.owner_review_note ? "revision_execution_started" : "execution_started",
         event_data: { provider: "google", model: MODEL, initiated_by: "owner_command" }
       })
     });
@@ -108,6 +110,8 @@ module.exports = async function handler(req, res) {
       "Jangan membuat klaim bahwa pekerjaan eksternal telah dilaksanakan. Berikan dokumen analisis/rencana yang dapat ditinjau.",
       "Semua pengeluaran, pembelian, iklan, investasi, dan komitmen keuangan/hukum memerlukan persetujuan eksplisit Owner PAI sebelum tindakan dilakukan.",
       "Hasil harus menyertakan fakta dan asumsi, rencana, risiko, KPI, dependensi, serta keputusan yang memerlukan Owner jika relevan.",
+      item.owner_review_note ? "CATATAN REVISI WAJIB DARI OWNER PAI: " + item.owner_review_note : "",
+      item.result?.text ? "DRAF SEBELUMNYA YANG HARUS DIPERBAIKI:\\n" + item.result.text : "",
       "Pekerjaan: " + item.title,
       "Tujuan: " + item.objective,
       "Spesifikasi hasil: " + JSON.stringify(item.deliverable_spec || {}),
@@ -159,7 +163,7 @@ module.exports = async function handler(req, res) {
         execution_run_id: run.id,
         actor_type: "executive_ai",
         actor_label: executive.full_name,
-        event_type: "execution_completed",
+        event_type: item.owner_review_note ? "revision_submitted" : "execution_completed",
         event_data: { provider: "google", model: MODEL, status: "under_review" }
       })
     });
