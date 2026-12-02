@@ -43,12 +43,17 @@ module.exports = async function handler(req, res) {
 
     if (supabaseUrl && supabaseSecret) {
       const memoryUrl = supabaseUrl.replace(/\/+$/, "") + "/rest/v1/company_memory?select=category,content&order=created_at.desc&limit=25";
-      const memoryResponse = await fetch(memoryUrl, {
-        headers: { apikey: supabaseSecret, Accept: "application/json" }
-      });
-      if (memoryResponse.ok) {
-        const memories = await memoryResponse.json().catch(() => []);
-        memoryContext = memories.map(item => "[" + item.category + "] " + item.content).join("\n");
+      try {
+        const memoryResponse = await fetch(memoryUrl, {
+          headers: { apikey: supabaseSecret, Accept: "application/json" },
+          signal: AbortSignal.timeout(4000)
+        });
+        if (memoryResponse.ok) {
+          const memories = await memoryResponse.json().catch(() => []);
+          memoryContext = memories.map(item => "[" + item.category + "] " + item.content).join("\n");
+        }
+      } catch (_) {
+        memoryContext = "";
       }
     }
 
@@ -73,7 +78,7 @@ module.exports = async function handler(req, res) {
           "x-goog-api-key": apiKey
         },
         body: requestBody,
-        signal: AbortSignal.timeout(14000)
+        signal: AbortSignal.timeout(30000)
       }
     );
     const data = await response.json().catch(() => ({}));
