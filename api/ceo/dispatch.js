@@ -69,6 +69,8 @@ module.exports = async function handler(req, res) {
     claimedItemId = item.id;
     assignedExecutiveName = executive.full_name;
 
+    const previousRuns = await db("ai_execution_runs?work_item_id=eq." + encodeURIComponent(item.id) + "&select=id&order=created_at.desc&limit=20");
+    const attemptNumber = (previousRuns?.length || 0) + 1;
     const runs = await db("ai_execution_runs", {
       method: "POST",
       headers: { Prefer: "return=representation" },
@@ -78,7 +80,7 @@ module.exports = async function handler(req, res) {
         provider: "google",
         model: MODEL,
         status: "running",
-        attempt: 1,
+        attempt: attemptNumber,
         input_summary: item.title,
         started_at: new Date().toISOString()
       })
@@ -109,7 +111,9 @@ module.exports = async function handler(req, res) {
       "Pekerjaan: " + item.title,
       "Tujuan: " + item.objective,
       "Spesifikasi hasil: " + JSON.stringify(item.deliverable_spec || {}),
-      "Batasan pekerjaan: " + JSON.stringify(item.constraints || {})
+      "Batasan pekerjaan: " + JSON.stringify(item.constraints || {}),
+      item.owner_review_note ? "CATATAN REVISI WAJIB DARI OWNER PAI (prioritaskan seluruh butir): " + item.owner_review_note : "",
+      item.revision_count ? "Ini revisi ke-" + item.revision_count + ". Perbaiki hasil sebelumnya berdasarkan catatan Owner; jangan mengulang dokumen lama tanpa perubahan substantif." : ""
     ].join("\n\n");
 
     const aiResponse = await fetch(
