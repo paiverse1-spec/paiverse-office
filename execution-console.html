@@ -63,9 +63,25 @@ function render(data){
   const approvalBlocked=item.status==="queued"&&item.requires_owner_approval&&item.approval_status!=="approved";
   const run=item.latestExecution||{};
   const output=item.result?.text||run.output?.text||"";
-  return '<article class="task"><div class="taskhead"><div><h3>'+esc(item.title)+'</h3><div class="muted tiny">'+esc(exec.full_name||"Eksekutif belum ditemukan")+' · '+esc(exec.role_title||exec.role_code||"")+'</div></div><span class="tag '+(item.status==="under_review"?"good":item.status==="queued"?"warn":item.status==="failed"?"bad":"")+'">'+esc(statusLabel(item.status))+'</span></div><div class="tags"><span class="tag">Prioritas: '+esc(priorityLabel(item.priority))+'</span><span class="tag">Approval: '+esc(item.approval_status||"—")+'</span>'+(run.status?'<span class="tag">Run: '+esc(run.status)+'</span>':'')+'</div><p>'+esc(item.objective||"Tidak ada deskripsi tujuan.")+'</p>'+(approvalBlocked?'<div class="notice warn">Tugas ini membutuhkan persetujuan Owner sebelum dijalankan.</div>':'')+(output?'<details><summary class="status">Lihat hasil tersimpan</summary><div class="result">'+esc(output)+'</div></details>':'')+'<div class="actions">'+(canRun?'<button class="primary dispatch" data-id="'+esc(item.id)+'" type="button">▶ Jalankan tugas ini</button>':'')+(item.status==="under_review"&&!output?'<span class="status">Hasil review belum tersedia di antrean ini.</span>':'')+'</div></article>';
+  return '<article class="task"><div class="taskhead"><div><h3>'+esc(item.title)+'</h3><div class="muted tiny">'+esc(exec.full_name||"Eksekutif belum ditemukan")+' · '+esc(exec.role_title||exec.role_code||"")+'</div></div><span class="tag '+(item.status==="under_review"?"good":item.status==="queued"?"warn":item.status==="failed"?"bad":"")+'">'+esc(statusLabel(item.status))+'</span></div><div class="tags"><span class="tag">Prioritas: '+esc(priorityLabel(item.priority))+'</span><span class="tag">Approval: '+esc(item.approval_status||"—")+'</span>'+(run.status?'<span class="tag">Run: '+esc(run.status)+'</span>':'')+'</div><p>'+esc(item.objective||"Tidak ada deskripsi tujuan.")+'</p>'+(approvalBlocked?'<div class="notice warn">Tugas ini membutuhkan persetujuan Owner sebelum dijalankan.</div>':'')+(output?'<details><summary class="status">Lihat hasil tersimpan</summary><div class="result">'+esc(output)+'</div></details>':'')+'<div class="actions">'+(canRun?'<button class="primary dispatch" data-id="'+esc(item.id)+'" type="button">▶ Jalankan tugas ini</button>':'')+(item.status==="under_review"?'<button class="revise" data-id="'+esc(item.id)+'" type="button">↻ Minta revisi</button>':'')+(item.status==="under_review"&&!output?'<span class="status">Hasil review belum tersedia di antrean ini.</span>':'')+'</div></article>';
  }).join("");
  document.querySelectorAll(".dispatch").forEach(btn=>btn.addEventListener("click",()=>dispatch(btn.dataset.id,btn)));
+ document.querySelectorAll(".revise").forEach(btn=>btn.addEventListener("click",()=>revise(btn.dataset.id,btn)));
+}
+async function revise(id,button){
+ if(busy)return;
+ const note=prompt("Catatan revisi untuk eksekutif (contoh: tambahkan skor risiko, penanggung jawab, target mitigasi, ambang KRI, dan validasi fakta/asumsi):");
+ if(!note||!note.trim())return;
+ if(!confirm("Kirim pekerjaan ini kembali ke antrean untuk direvisi sesuai catatan Owner? Hasil sebelumnya tetap tersimpan dalam riwayat."))return;
+ busy=true;button.disabled=true;button.textContent="Mengirim revisi…";
+ notice("Menyimpan keputusan revisi Owner…");
+ try{
+  const result=await api("/api/ceo/revise",{method:"POST",body:JSON.stringify({workItemId:id,note:note.trim()})});
+  notice("Revisi dicatat. Tugas kembali ke antrean dan belum dianggap selesai.","");
+  await refresh();
+ }catch(e){
+  notice(e.message,"error");
+ }finally{busy=false}
 }
 async function refresh(){
  if(busy)return;
