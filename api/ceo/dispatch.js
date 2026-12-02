@@ -42,6 +42,9 @@ module.exports = async function handler(req, res) {
   }
 
   const requestedId = typeof req.body?.workItemId === "string" ? req.body.workItemId.trim() : "";
+  let claimedItemId = null;
+  let executionRunId = null;
+  let assignedExecutiveName = null;
   try {
     const query = requestedId
       ? "id=eq." + encodeURIComponent(requestedId) + "&status=eq.queued&select=id,title,objective,assigned_executive_id,priority,requires_owner_approval,approval_status,constraints,deliverable_spec"
@@ -63,6 +66,8 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({ status: "running", started_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     });
     if (!claimed?.length) return res.status(409).json({ ok: false, error: "Work item was claimed by another process" });
+    claimedItemId = item.id;
+    assignedExecutiveName = executive.full_name;
 
     const runs = await db("ai_execution_runs", {
       method: "POST",
@@ -79,6 +84,7 @@ module.exports = async function handler(req, res) {
       })
     });
     const run = Array.isArray(runs) ? runs[0] : runs;
+    executionRunId = run.id;
     await db("ai_work_events", {
       method: "POST",
       headers: { Prefer: "return=minimal" },
@@ -165,6 +171,14 @@ module.exports = async function handler(req, res) {
       note: "AI execution completed and saved. Work remains under_review; it is not marked completed until reviewed."
     });
   } catch (error) {
+    if (claimedItemId) {
+      const now = new Date().toISOString();
+      try {
+        if (executionRunId) await db("ai_execution_runs?id=eq." + encodeURIComponent(executionRunId), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "failed", error_code: error.code || "EXECUTION_ERROR", finished_at: now }) });
+        await db("ai_work_items?id=eq." + encodeURIComponent(claimedItemId) + "&status=eq.running", { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "failed", updated_at: now }) });
+        await db("ai_work_events", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ work_item_id: claimedItemId, execution_run_id: executionRunId, actor_type: "system", actor_label: "PAIVERSE BRAIN", event_type: "execution_failed", event_data: { code: error.code || "EXECUTION_ERROR", executive: assignedExecutiveName || null } }) });
+      } catch (_) {}
+    }
     return res.status(error.status || 502).json({
       ok: false,
       error: error.message || "Could not execute work item",
