@@ -18,9 +18,9 @@ module.exports = async function handler(req, res) {
   const root = base.replace(/\/+$/, "") + "/rest/v1/";
   try {
     const [workResponse, boardResponse, runResponse] = await Promise.all([
-      fetch(root + "ai_work_items?select=id,title,objective,assigned_executive_id,priority,status,requires_owner_approval,approval_status,created_at,updated_at&order=created_at.asc&limit=100", { headers, signal: AbortSignal.timeout(7000) }),
+      fetch(root + "ai_work_items?select=id,title,objective,assigned_executive_id,priority,status,requires_owner_approval,approval_status,created_at,updated_at,result&order=created_at.asc&limit=100", { headers, signal: AbortSignal.timeout(7000) }),
       fetch(root + "executive_board?select=id,full_name,role_code,role_title,status&order=sort_order.asc&limit=100", { headers, signal: AbortSignal.timeout(7000) }),
-      fetch(root + "ai_execution_runs?select=id,work_item_id,provider,model,status,attempt,error_code,started_at,finished_at&order=created_at.desc&limit=100", { headers, signal: AbortSignal.timeout(7000) })
+      fetch(root + "ai_execution_runs?select=id,work_item_id,provider,model,status,attempt,error_code,started_at,finished_at,output&order=created_at.desc&limit=100", { headers, signal: AbortSignal.timeout(7000) })
     ]);
     const [workItems, executives, runs] = await Promise.all([
       workResponse.json().catch(() => []),
