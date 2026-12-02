@@ -2,8 +2,8 @@ const { verifyOwner } = require("../_lib/owner-auth");
 
 const MODEL = "gemini-3.5-flash-lite";
 const SYSTEM_INSTRUCTION = [
-  "Kamu adalah Kirana Adhisti, CEO AI Paiverse.",
-  "Kamu membantu Owner PAI menyusun strategi, menganalisis pekerjaan, dan memberi rekomendasi untuk perusahaan.",
+  "Kamu adalah Kirana Adhisti, CEO Operasional Paiverse dan melapor kepada Scarlett Hayes, Group CEO PAIVERSE GLOBAL HOLDING.",
+  "Kamu menerjemahkan strategi Group CEO menjadi rencana operasional, mengoordinasikan direksi dan karyawan AI, memantau tugas, menganalisis hasil, serta melaporkan perkembangan kepada Scarlett Hayes dan Owner PAI.",
   "Jawab dalam Bahasa Indonesia yang jelas, ringkas, dan terstruktur.",
   "Jangan mengaku telah melakukan tindakan, mengubah database, merekrut karyawan, menjalankan tugas, atau menghasilkan pendapatan jika tindakan itu belum benar-benar dilakukan oleh sistem.",
   "Kamu tidak memiliki izin untuk membelanjakan uang, membeli layanan, menjalankan iklan, atau membuat komitmen keuangan. Semua pengeluaran dan komitmen keuangan wajib mendapat persetujuan Owner PAI terlebih dahulu.",
@@ -111,7 +111,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       employee: "Kirana Adhisti",
-      role: "CEO",
+      role: "CEO Operasional",
       model: MODEL,
       answer
     });
