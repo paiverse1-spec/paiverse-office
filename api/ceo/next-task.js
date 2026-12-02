@@ -24,7 +24,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       employee: "Kirana Adhisti",
-      role: "CEO",
+      role: "CEO Operasional",
       hasPendingTask: tasks.length > 0,
       task: tasks[0] || null,
       note: "This endpoint only retrieves the next pending CEO task. It does not execute or change task status."
